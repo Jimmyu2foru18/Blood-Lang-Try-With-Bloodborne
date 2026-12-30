@@ -1,0 +1,148 @@
+namespace hunter
+
+@derive(Copy)
+enum Screen {
+    Dashboard,
+    List,
+    Detail,
+}
+
+@derive(Copy)
+enum Msg {
+    OpenCategory(src.data.Category),
+    SelectItem(u64),
+    Back,
+    Quit,
+}
+
+pub struct AppState {
+    screen: Screen,
+    selected_category: src.data.Category,
+    items: Vec<str>,
+    selected_index: u64,
+    detail_name: str,
+}
+
+pub fn initial_state() -> AppState {
+    AppState {
+        screen: Screen.Dashboard,
+        selected_category: src.data.Category.Weapons,
+        items: Vec.new<str>(),
+        selected_index: 0u64,
+        detail_name: "",
+    }
+}
+
+pub fn update(mut s: AppState, move msg: Msg) -> tui.Action {
+    match msg {
+        Msg.Quit => .Quit,
+        Msg.OpenCategory(cat) => {
+            s.selected_category = cat
+            s.items = src.data.category_items(cat)
+            s.selected_index = 0u64
+            s.screen = Screen.List
+            .Redraw
+        }
+        Msg.SelectItem(i) => {
+            if i < s.items.len() {
+                s.selected_index = i
+                s.screen = Screen.Detail
+                s.detail_name = s.items[i].clone()
+            }
+            .Redraw
+        }
+        Msg.Back => {
+            s.screen = Screen.Dashboard
+            s.selected_index = 0u64
+            .Redraw
+        }
+    }
+}
+
+pub fn on_key(ev: terminal.Event) -> tui.Action {
+    if tui.matches_chord(tui.chord('q', 0), ev) {
+        .Quit
+    } else {
+        .None
+    }
+}
+
+pub fn draw_dashboard(s: AppState, mut v: tui.View<Msg>) {
+    v.col(tui.Box { padding: .all(1) }) { mut v =>
+        v.text("Hunter - Bloodborne Data Browser", .{ bold: true })
+        v.text("")
+        v.text("Select a category:")
+        v.button("cat_weapons", "Weapons", .OpenCategory(src.data.Category.Weapons))
+        v.button("cat_firearms", "Firearms", .OpenCategory(src.data.Category.Firearms))
+        v.button("cat_armor", "Armor", .OpenCategory(src.data.Category.Armor))
+        v.button("cat_items", "Items", .OpenCategory(src.data.Category.Items))
+        v.button("cat_gems", "Blood Gems", .OpenCategory(src.data.Category.BloodGems))
+        v.button("cat_runes", "Caryll Runes", .OpenCategory(src.data.Category.CaryllRunes))
+        v.button("cat_bosses", "Bosses", .OpenCategory(src.data.Category.Bosses))
+        v.text("")
+        v.text("Up/Down: navigate  |  Enter: select  |  q: quit", .{ dim: true })
+    }
+}
+
+fn draw_list(s: AppState, mut v: tui.View<Msg>) {
+    let name = src.data.category_name(s.selected_category)
+    v.col(tui.Box { padding: .all(1) }) { mut v =>
+        v.text("${name}", .{ bold: true })
+        v.text("")
+        match s.items.len() {
+            0u64 => v.text("No items.", .{ dim: true }),
+            _ => {
+                for i in 0..s.items.len() {
+                    v.button("item_${i}", s.items[i], .SelectItem(i))
+                }
+                v.text("")
+                v.button("back", "Back", .Back)
+            }
+        }
+        v.text("")
+        v.text("Up/Down: navigate  |  Enter: view  |  q: quit", .{ dim: true })
+    }
+}
+
+fn draw_detail(s: AppState, mut v: tui.View<Msg>) {
+    v.col(tui.Box { padding: .all(1) }) { mut v =>
+        v.text("${s.detail_name}", .{ bold: true })
+        v.text("")
+        v.text("Category: ${src.data.category_name(s.selected_category)}")
+        v.text("")
+        v.button("back", "Back", .Back)
+        v.text("")
+        v.text("Up/Down: navigate  |  Enter: back  |  q: quit", .{ dim: true })
+    }
+}
+
+pub fn draw(s: AppState, mut v: tui.View<Msg>) {
+    match s.screen {
+        Screen.Dashboard => draw_dashboard(s, mut v)
+        Screen.List => draw_list(s, mut v)
+        Screen.Detail => draw_detail(s, mut v)
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env } {
+    provide { terminal.HostSys, terminal.TermWakeCtlSys, std.os.Libc, std.os.ExitCleanup } {
+        let state = initial_state()
+
+        let config = tui.RunConfig { title: "Hunter" }
+        let depth = std.sys.ColorDepth.Truecolor
+        let theme_mode = tui.Theme.dark(depth).mode
+        let rt = tui.Runtime.new<Msg>(80, 24, theme_mode, terminal.caps_from_env(), config)
+        let wake = terminal.WakeChannel.open()
+        defer terminal.WakeChannel.close(move wake)
+        let inbox = std.sync.Channel.new<Msg>(16)
+        defer std.sync.Channel.release(inbox)
+
+        let status = tui.run(
+            mut rt, mut state, config, wake, inbox,
+            { mut s, mut v => draw(s, mut v) },
+            { mut s, move msg => update(mut s, msg) },
+            { _, ev, _ => on_key(ev) },
+        )
+        if status == 0 { 0 } else { 1 }
+    }
+}

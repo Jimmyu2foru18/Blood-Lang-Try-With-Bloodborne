@@ -1,0 +1,115 @@
+namespace src.data
+
+@derive(Copy, std.Eq)
+pub enum Category {
+    Weapons,
+    Firearms,
+    Armor,
+    Items,
+    BloodGems,
+    CaryllRunes,
+    Bosses,
+}
+
+pub fn category_name(c: Category) -> str {
+    match c {
+        Category.Weapons => "Weapons",
+        Category.Firearms => "Firearms",
+        Category.Armor => "Armor",
+        Category.Items => "Items",
+        Category.BloodGems => "Blood Gems",
+        Category.CaryllRunes => "Caryll Runes",
+        Category.Bosses => "Bosses",
+    }
+}
+
+pub fn category_items(c: Category) -> Vec<str> {
+    match c {
+        Category.Weapons => [
+            "Hunter Pistol",
+            "Saw Cleaver",
+            "Threaded Cane",
+            "Hunter Axe",
+            "Ludwig's Holy Blade",
+            "Kirkhammer",
+            "Beast Cutter",
+            "Whirligig Saw",
+            "Chikage",
+            "Burial Blade",
+        ],
+        Category.Firearms => [
+            "Hunter Pistol",
+            "Repeating Pistol",
+            "Evelyn",
+            "Cannon",
+            "Flamesprayer",
+            "Rosmarinus",
+        ],
+        Category.Armor => [
+            "Hunter Set",
+            "Gascoigne Set",
+            "Alfred Set",
+            "Cainhurst Set",
+            "Yharnam Hunter Set",
+            "Church Set",
+        ],
+        Category.Items => [
+            "Blood Vial",
+            "Quicksilver Bullet",
+            "Sedative",
+            "Pebble",
+            "Blood Stone Shard",
+            "Blood Chunk",
+            "Blood Rock",
+            "Bold Hunter's Mark",
+        ],
+        Category.BloodGems => [
+            "Radial Blood Gem (Physical Up)",
+            "Waning Blood Gem (Fire Up)",
+            "Triangle Blood Gem (Bolt Up)",
+            "Radial Blood Gem (Arcane Up)",
+            "Waning Blood Gem (Poison Up)",
+        ],
+        Category.CaryllRunes => [
+            "Hunter Rune",
+            "Oath Rune",
+            "Beast Rune",
+            "Heir Rune",
+            "Spoil Rune",
+            "Lake Rune",
+            "Blood Rune",
+        ],
+        Category.Bosses => [
+            "Cleric Beast",
+            "Father Gascoigne",
+            "Vicar Amelia",
+            "Blood-starved Beast",
+            "Shadows of Yharnam",
+            "Rom, the Vacuous Spider",
+            "The Wet Nurse",
+            "Mergo's Wet Nurse",
+            "Gehrman, the First Hunter",
+            "Moon Presence",
+        ],
+    }
+}
+
+test "category_name returns correct labels" {
+    assert category_name(Category.Weapons) == "Weapons"
+    assert category_name(Category.Firearms) == "Firearms"
+    assert category_name(Category.Armor) == "Armor"
+    assert category_name(Category.Items) == "Items"
+    assert category_name(Category.BloodGems) == "Blood Gems"
+    assert category_name(Category.CaryllRunes) == "Caryll Runes"
+    assert category_name(Category.Bosses) == "Bosses"
+}
+
+test "category_items returns expected counts" {
+    assert category_items(Category.Weapons).len() == 10
+    assert category_items(Category.Firearms).len() == 6
+    assert category_items(Category.Armor).len() == 6
+    assert category_items(Category.Items).len() == 8
+    assert category_items(Category.BloodGems).len() == 5
+    assert category_items(Category.CaryllRunes).len() == 7
+    assert category_items(Category.Bosses).len() == 10
+}
